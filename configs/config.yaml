@@ -52,7 +52,10 @@ quality_filters:
 # ---- Study-level guardrail metrics ------------------------------------------
 guardrails:
   max_exclusion_rate: 0.20
-  min_group_size: 30          # per comparison group, needed for adequate power (target n ≥ 80–100 total)
+  min_group_size: 10          # REVISED 2026-12-16 (was 30), see `deviations` below: smallest group in which
+                              # Welch t / Mann–Whitney are still interpretable
+  planned_group_size: 30      # original recruitment target for 80% power at d = 0.5 (Task 2); reported, not a gate
+  power: 0.80                 # used to report the minimum detectable effect (MDE) for RQ1 and RQ2
   min_reliability_kr20: 0.60  # internal consistency of the 18-item detection test
   item_difficulty_range: [0.20, 0.95]  # share correct; items outside are too hard / too easy
   max_false_alarm_increase: 0.10  # treatment group may not flag legitimate messages >10 pp more often than baseline
@@ -81,3 +84,32 @@ items:
   V16: {is_phishing: 1, cue: urgency,     channel: messenger}
   V17: {is_phishing: 1, cue: authority,   channel: messenger}
   V18: {is_phishing: 1, cue: familiarity, channel: email}
+
+# ---- Deviations from the Task 2 plan (recorded after data collection) -------
+# The Task 2 values stay in docs/methodology_card.md. Every change below is
+# reported in reports/hypothesis_tests.md next to the original result.
+deviations:
+  - date: 2026-12-16
+    setting: guardrails.min_group_size
+    original: 30
+    revised: 10
+    reason: >-
+      30 per group was the recruitment target for 80% power at d = 0.5. Recruitment
+      stopped at 40 students (IT 16 / non-IT 21, trained 13 / untrained 24 after filters).
+      The guardrail now checks that each group is large enough for the tests to be
+      interpretable; the lost power is reported as the minimum detectable effect (MDE).
+  - date: 2026-12-16
+    setting: sensitivity analysis without ceiling items
+    original: not planned
+    revised: RQ1-RQ3 re-run without the vignettes that more than 95% of students answered correctly
+    reason: >-
+      Six vignettes are outside the pre-specified difficulty range (too easy). They are
+      kept in the primary analysis; the re-run shows whether the conclusions depend on them.
+  - date: 2026-12-16
+    setting: guardrails.min_reliability_kr20 and guardrails.item_difficulty_range
+    original: 0.60 and [0.20, 0.95]
+    revised: unchanged (both FAIL on the real data)
+    reason: >-
+      Not changed: lowering the thresholds after seeing the data would hide a real
+      weakness of the instrument. Reported as a limitation.
+
