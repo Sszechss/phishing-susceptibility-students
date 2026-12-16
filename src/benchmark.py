@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     runtime = time.perf_counter() - t0
     guard = check_guardrails(raw, kept, cfg, runtime)
     for name, g in guard.items():
-        (log.info if g["status"] == "PASS" else log.warning)("Guardrail %-37s %s (value=%s, %s)",
+        (log.info if g["status"] in ("PASS", "INFO") else log.warning)("Guardrail %-37s %s (value=%s, %s)",
                                                              name, g["status"], g["value"], g["threshold"])
 
     metrics = {
@@ -133,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Guardrail violation(s): %s", failed)
         return 2
     if failed:
-        log.warning("Guardrail warnings in %s mode (expected for the 8-row sample): %s",
+        log.warning("Guardrail warnings (fail_on_violation=false, mode=%s): %s",
                     cfg["experiment"]["mode"], failed)
     return 0
 
