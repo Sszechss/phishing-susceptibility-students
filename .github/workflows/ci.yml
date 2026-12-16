@@ -15,6 +15,8 @@ jobs:
       - run: pip install --no-deps -r requirements.txt && pip check
       - run: python -m unittest discover -s tests -v
       - run: python src/benchmark.py --config configs/config.yaml
+      - run: python src/run_real_data.py
+      - run: python src/process_data.py
 
   docker:
     runs-on: ubuntu-latest
