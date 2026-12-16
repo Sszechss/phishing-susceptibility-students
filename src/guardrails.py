@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pandas as pd
+from scipy import optimize, stats
 
 from scoring import correctness_matrix, item_columns, kr20
 
@@ -32,6 +33,20 @@ def apply_exclusions(df: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.Data
     return df.loc[reasons == ""].copy(), excluded
 
 
+def min_detectable_effect(n1: int, n2: int, alpha: float, power: float) -> float | None:
+    """Smallest Cohen's d a one-sided two-sample t-test detects with the given power (sensitivity analysis)."""
+    if min(n1, n2) < 2:
+        return None
+    df = n1 + n2 - 2
+    t_crit = stats.t.ppf(1 - alpha, df)
+    scale = (n1 * n2 / (n1 + n2)) ** 0.5
+
+    def gap(d: float) -> float:
+        return stats.nct.sf(t_crit, df, d * scale) - power
+
+    return round(float(optimize.brentq(gap, 1e-6, 10)), 2)
+
+
 def check_guardrails(raw: pd.DataFrame, kept: pd.DataFrame, cfg: dict, runtime_s: float) -> dict:
     g = cfg["guardrails"]
     grp = cfg["groups"]
@@ -48,6 +63,15 @@ def check_guardrails(raw: pd.DataFrame, kept: pd.DataFrame, cfg: dict, runtime_s
         counts = kept[col].value_counts()
         smallest = int(min(counts.get(grp[key]["treatment"], 0), counts.get(grp[key]["control"], 0)))
         record(f"min_group_size_{key}", smallest, f">= {g['min_group_size']}", smallest >= g["min_group_size"])
+        if "planned_group_size" in g:   # information only: what the smaller sample can still detect
+            n1 = int(counts.get(grp[key]["treatment"], 0))
+            n2 = int(counts.get(grp[key]["control"], 0))
+            mde = min_detectable_effect(n1, n2, cfg["analysis"]["alpha"], g.get("power", 0.80))
+            results[f"min_detectable_effect_{key}"] = {
+                "value": mde,
+                "threshold": f"info: d detectable with {g.get('power', 0.80):.0%} power "
+                             f"(n = {n1} vs {n2}; planned {g['planned_group_size']} per group)",
+                "status": "INFO"}
 
     correct = correctness_matrix(kept, cfg["items"])
     rel = kr20(correct)
